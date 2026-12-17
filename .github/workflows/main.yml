@@ -1,0 +1,42 @@
+
+name: Build PhonePlugin
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Find and build plugin
+        shell: bash
+        run: |
+          POM=$(find . -name pom.xml -not -path './.git/*' -print -quit)
+
+          if [ -z "$POM" ]; then
+            echo "ERROR: pom.xml not found!"
+            exit 1
+          fi
+
+          cd "$(dirname "$POM")"
+          mvn -B clean package
+
+      - name: Upload plugin JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: PhonePlugin-JAR
+          path: '**/target/*.jar'
+          if-no-files-found: error
